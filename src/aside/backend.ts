@@ -4,7 +4,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { isAbsolute, resolve } from 'node:path';
 import type { Backend, BackendAnswer, AnswerSource } from '../types.js';
-import { BackendFailureError, ExecutionUncertainError, LEGACY_SELECTION, parseSelection, type ModelSelection } from '../types.js';
+import { BackendFailureError, CompletedOutputError, ExecutionUncertainError, LEGACY_SELECTION, parseSelection, type ModelSelection } from '../types.js';
 import { SessionRegistry } from './registry.js';
 import { runQueuedTurn, cliTransportFailure } from './queue.js';
 import {normalizeThreadTitle} from '../core/thread-title.js';
@@ -376,7 +376,12 @@ export class AsideBackend implements Backend {
       signal,
     });
     if (signal.aborted) throw uncertain('turn_aborted');
-    return {...finalResponse(completed,before,selection,options?.generateThreadTitle),model:`${selection.provider}/${selection.modelId}`};
+    try {
+      return {...finalResponse(completed,before,selection,options?.generateThreadTitle),model:`${selection.provider}/${selection.modelId}`};
+    } catch(error) {
+      if(error instanceof ExecutionUncertainError && error.code==='model_mismatch')throw new CompletedOutputError('model_mismatch');
+      throw error;
+    }
     } catch(error) {
       if(!submissionStarted&&(cliTransportFailure(error)||error instanceof ExecutionUncertainError&&error.code==='aside_profile_window_closed'))throw safeFailure('session_preflight_unavailable');
       throw error;

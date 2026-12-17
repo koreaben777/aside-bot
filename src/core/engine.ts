@@ -1,6 +1,6 @@
 import {DeliveryFailure} from '../types.js';
 import { AttachmentFiles, AttachmentError, ATTACHMENT_MARKER, validateAttachments, attachmentErrorMessage } from '../attachments.js';
-import { BackendFailureError, CompletedOutputError, ExecutionUncertainError, type Backend, type BotConfig, type InboundTurn, type Outbound, type SubmitResult } from '../types.js';
+import { BackendFailureError, CompletedOutputError, type Backend, type BotConfig, type InboundTurn, type Outbound, type SubmitResult } from '../types.js';
 import { Store, type RequestRow } from '../store.js';
 import { splitOutput } from './split.js';
 import {normalizeThreadTitle} from './thread-title.js';
@@ -174,7 +174,7 @@ export class Engine {
           if(active.progressTimer)clearInterval(active.progressTimer);
           active.progressTimer=null;
           if(outcome.kind==='stopped'||this.closed) continue;
-          if(outcome.answer.model!==undefined&&outcome.answer.model!==`${req.selection.provider}/${req.selection.modelId}`)throw new ExecutionUncertainError('model_mismatch');
+          if(outcome.answer.model!==undefined&&outcome.answer.model!==`${req.selection.provider}/${req.selection.modelId}`)throw new CompletedOutputError('model_mismatch');
           let parts:string[];
           try{parts=this.outbound.formatAnswer?.(outcome.answer,elapsed())??splitOutput(`(${elapsed()} 경과)\n\n${outcome.answer.text||'(답변 내용이 없습니다.)'}`);}
           catch{throw new CompletedOutputError('output_format_failed');}
@@ -191,7 +191,7 @@ export class Engine {
           // Only an explicit adapter guarantee permits a confirmed safe failure.
           if(this.store.request(req.id)?.state==='running') {
             if(error instanceof CompletedOutputError) {
-              this.failure(req.id,req.threadId,`completed_output_${error.code}`,'Aside 실행은 완료됐지만 답변을 정리하지 못했습니다. 이 질문은 다시 실행하지 않았습니다. 운영자 확인이 필요합니다.');
+              this.failure(req.id,req.threadId,`completed_output_${error.code}`,error.code==='model_mismatch'?'Aside 실행은 완료됐지만 지정 모델과 실행 기록의 모델이 달라 답변을 보류했습니다. 이 대화의 프리셋을 확인해 주세요. 다른 질문은 계속 보낼 수 있습니다.':'Aside 실행은 완료됐지만 답변을 정리하지 못했습니다. 이 질문은 다시 실행하지 않았습니다. 운영자 확인이 필요합니다.');
             } else if(error instanceof BackendFailureError && error.safeToRetry) {
               if(error.code==='transport_disconnected'||error.code==='session_preflight_unavailable'&&!this.connected&&!this.closed)this.store.deferUnsubmitted(req.id);
               else if(error.code==='session_unavailable')this.failure(req.id,req.threadId,'session_unavailable','연결된 Aside 세션을 찾을 수 없습니다. 새 대화에서 질문해 주세요. 이 질문은 Aside에 제출하지 않았습니다.');

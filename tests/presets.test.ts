@@ -236,13 +236,13 @@ test('preset commands apply defaults and explicit choices only to new conversati
  }finally{t.cleanup();}
 });
 
-test('unexpected answer models become uncertain without an answer or buttons',async()=>{
+test('completed mismatched answers are withheld without blocking new requests',async()=>{
  const t=uiFixture();
  try{
   t.engine.backend.runTurn=async()=>({text:'Wrong model answer',model:'openai-codex/gpt-6-sol'});
   t.engine.submit({sourceId:'mismatch',userId:'owner',guildId:'guild',channelId:'original',content:'Question'});
-  await until(()=>t.store.requestBySource('mismatch')?.state==='uncertain');
-  assert.equal(t.store.session('original')?.blocked,1);assert.equal(t.store.latestAnswer('original'),undefined);assert.equal(t.sent.length,1);assert.match(String(t.sent[0]?.content),/원격 실행 결과/);
+  await until(()=>t.store.requestBySource('mismatch')?.errorCode==='completed_output_model_mismatch');
+  assert.equal(t.store.hasGlobalUncertainty(),false);assert.equal(t.store.session('original')?.blocked,0);assert.equal(t.store.latestAnswer('original'),undefined);assert.equal(t.sent.length,1);assert.match(String(t.sent[0]?.content),/지정 모델/);
  }finally{t.cleanup();}
 });
 

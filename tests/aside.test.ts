@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {runInNewContext} from 'node:vm';
 import { AsideBackend, CLI_VERSION, MODEL, READ_ONLY_POLICY, bootstrapPrompt, hasBootstrapTranscript, finalAnswer, parseReplJson, parseSessionList } from '../src/aside/backend.js';
-import { BackendFailureError, ExecutionUncertainError, type ModelSelection } from '../src/types.js';
+import { BackendFailureError, CompletedOutputError, ExecutionUncertainError, type ModelSelection } from '../src/types.js';
 import { SessionRegistry } from '../src/aside/registry.js';
 import { hasToolDecision } from '../src/aside/operator-certify.js';
 
@@ -273,7 +273,7 @@ test('preset switches update only an owned idle session model before queueing, i
    if(mode==='busy'||mode==='ownership')assert.equal(patches.length,priorPatches);
   }
   mode='wrong-model';submitted=false;
-  await assert.rejects(backend.runTurn('ses_test123','Question',new AbortController().signal,deep,{bootstrapSelection:original}),ExecutionUncertainError);
+  await assert.rejects(backend.runTurn('ses_test123','Question',new AbortController().signal,deep,{bootstrapSelection:original}),{name:CompletedOutputError.name,code:'model_mismatch'});
  }finally{f.cleanup();}
 });
 

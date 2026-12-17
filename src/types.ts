@@ -14,12 +14,12 @@ export class BackendFailureError extends Error {
 
 /** A verified completed turn could not be published. Never retry execution. */
 export class CompletedOutputError extends Error {
-  readonly code:'invalid_sources'|'output_format_failed';
+  readonly code:'invalid_sources'|'output_format_failed'|'model_mismatch';
   readonly safeToRetry=false;
-  constructor(code:'invalid_sources'|'output_format_failed'='output_format_failed') {
-    super('Verified completed execution could not be formatted');
+  constructor(code:'invalid_sources'|'output_format_failed'|'model_mismatch'='output_format_failed') {
+    super('Verified completed execution could not be published');
     this.name='CompletedOutputError';
-    this.code=code==='invalid_sources'?'invalid_sources':'output_format_failed';
+    this.code=code==='invalid_sources'||code==='model_mismatch'?code:'output_format_failed';
   }
 }
 
@@ -37,7 +37,7 @@ export class ExecutionUncertainError extends Error {
 export const PRESET_NAMES = ['fast','standard','deep'] as const;
 export type PresetName = typeof PRESET_NAMES[number];
 export const PRESET_LABELS:Record<PresetName,string> = {fast:'빠른 답변',standard:'일반',deep:'깊은 분석'};
-export const MODEL_IDS = ['gpt-6-luna','gpt-5.6-sol','gpt-6-sol','gpt-6.1-sol','gpt-6-astra'] as const;
+export const MODEL_IDS = ['gpt-6-luna','gpt-5.6-sol','gpt-6-sol','gpt-6.1-sol','gpt-6-astra','gpt-6.1-terra','gpt-6.2-sol','gpt-6.2-astra'] as const;
 export const EFFORTS = ['off','minimal','low','medium','high','xhigh','max'] as const;
 export interface ModelSelection {
   provider:'openai-codex';
